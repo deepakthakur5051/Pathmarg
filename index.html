@@ -193,7 +193,7 @@ if(location.hash==="#admin") $("admin").hidden=false;
 async function load(){
   const r=await fetch(API+"?key="+encodeURIComponent(KEY)); const j=await r.json();
   if(!j.ok) throw new Error(j.error==="auth"?"Wrong password.":j.error);
-  R=j.requests.reverse(); S=j.scribes.reverse(); draw();
+  R=(j.requests||[]).reverse(); S=(j.scribes||[]).reverse(); draw();
 }
 $("fAdmin").addEventListener("submit", async e=>{
   e.preventDefault(); if(!API){note("mAdmin","Add the Web app URL in the page first.",false);return;}
@@ -208,11 +208,11 @@ function draw(){
   const rq=R.filter(hit), sc=S.filter(hit);
   $("sum").textContent=`${R.length} requests (${R.filter(r=>r.Status==="Matched").length} matched) · ${S.length} scribes`;
   $("tN").innerHTML=rq.length?"<tr><th>Received</th><th>Name</th><th>Phone</th><th>City</th><th>Purpose</th><th>Language</th><th>Date / time</th><th>Notes</th><th>Status</th><th>Match scribe</th></tr>"+
-   rq.map(r=>`<tr><td>${esc(day(r.Received))}</td><td>${esc(r.Name)}</td><td>${esc(r.Phone)}</td><td>${esc(r.City)}</td><td>${esc(r.Purpose)}</td><td>${esc(r.Language)}</td><td>${esc(day(r["Date needed"]))} ${esc(String(r.Time||"").slice(11,16)||r.Time||"")}</td><td>${esc(r.Notes)}</td><td><span class="pill ${r.Status==="Matched"?"m":""}">${esc(r.Status)}</span></td><td data-id="${esc(r.ID)}"></td></tr>`).join(""):"<tr><td>No requests yet.</td></tr>";
+   rq.map((r,ix)=>`<tr><td>${esc(day(r.Received))}</td><td>${esc(r.Name)}</td><td>${esc(r.Phone)}</td><td>${esc(r.City)}</td><td>${esc(r.Purpose)}</td><td>${esc(r.Language)}</td><td>${esc(day(r["Date needed"]))} ${esc(String(r.Time||"").slice(11,16)||r.Time||"")}</td><td>${esc(r.Notes)}</td><td><span class="pill ${r.Status==="Matched"?"m":""}">${esc(r.Status)}</span></td><td data-i="${ix}"></td></tr>`).join(""):"<tr><td>No requests yet.</td></tr>";
   $("tS").innerHTML=sc.length?"<tr><th>Received</th><th>Name</th><th>Phone</th><th>City</th><th>Languages</th><th>Qualification</th><th>Availability</th></tr>"+
    sc.map(s=>`<tr><td>${esc(day(s.Received))}</td><td>${esc(s.Name)}</td><td>${esc(s.Phone)}</td><td>${esc(s.City)}</td><td>${esc(s.Languages)}</td><td>${esc(s.Qualification)}</td><td>${esc(s.Availability)}</td></tr>`).join(""):"<tr><td>No scribes yet.</td></tr>";
-  document.querySelectorAll("#tN td[data-id]").forEach(td=>{
-    const r=R.find(x=>x.ID===td.dataset.id), sel=document.createElement("select");
+  document.querySelectorAll("#tN td[data-i]").forEach(td=>{
+    const r=rq[+td.dataset.i], sel=document.createElement("select");
     sel.setAttribute("aria-label","Match a scribe for "+r.Name);
     const same=S.filter(s=>String(s.City).toLowerCase()===String(r.City).toLowerCase());
     sel.innerHTML=`<option value="">${r["Matched scribe"]?esc(r["Matched scribe"]):"Choose scribe"}</option>`+
